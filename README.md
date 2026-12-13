@@ -57,6 +57,20 @@ defecto, el valor de `TOP_K` en `config.py`).
 python main.py --query "tu pregunta"   # solo retrieval, muestra el contexto recuperado
 python main.py --ask "tu pregunta"     # RAG completo: retrieval + respuesta generada
 ```
+## Evaluación cuantitativa
+
+Ejecuta las 13 preguntas de `queries/preguntas_eval.json` (11 dentro del
+corpus + 2 fuera, que deben provocar abstención) y compara la fuente
+obtenida con la `fuente_esperada` de cada una. Imprime una tabla con la
+precisión global, la precisión solo en preguntas del corpus, la precisión
+de abstención en las preguntas fuera de corpus, y el tiempo medio por
+consulta — y guarda esa misma tabla en
+`entregables/resultados_evaluacion.md`.
+
+```bash
+python main.py --eval               # con el TOP_K por defecto
+python main.py --eval --top-k 5     # para comparar otra configuración
+```
 
 ## Interfaz Streamlit
 
@@ -67,27 +81,28 @@ streamlit run app.py
 
 ## Estructura del proyecto
 
-```
 .
 ├── config.py            # hiperparámetros centralizados (chunking, K, modelos, prompt)
-├── main.py              # CLI: --index / --query / --ask
+├── main.py              # CLI: --index / --query / --ask / --eval
 ├── app.py                # interfaz Streamlit
+├── .env.example           # plantilla de variables de entorno (GEMINI_API_KEY)
 ├── src/
 │   ├── load.py            # carga de documentos (data/ -> Document)
 │   ├── chunk.py           # troceado en chunks
-│   ├── client.py          # cliente Gemini compartido (embeddings + generación)
-│   ├── embed.py           # embeddings, con reintento por límite de cuota
+│   ├── client.py          # cliente Gemini compartido + reintento ante 429/503
+│   ├── embed.py           # embeddings por lotes (reintento vía client.py)
 │   ├── index.py           # indexación y apertura de la colección ChromaDB
 │   ├── retrieve.py        # retrieval top-K + formateo de contexto
 │   ├── generate.py        # prompt + generación + responder()/rag_ask()
+│   ├── eval.py             # evaluación cuantitativa contra preguntas_eval.json
 │   └── logging_utils.py   # logging básico por consulta (output/logs.jsonl)
 ├── data/                  # corpus: 3 papers PDF + glosario Markdown
 ├── queries/
 │   └── preguntas_eval.json  # 13 preguntas de evaluación (11 in-corpus + 2 fuera)
 ├── entregables/
-│   └── informe_decisiones.md
-└── referencia/             # notebooks de clase (Sprints 8-10), material de apoyo
-```
+│   ├── informe_decisiones.md
+│   └── resultados_evaluacion.md  # generado por `python main.py --eval`
+└── Referencias/            # notebooks de clase (Sprints 8-10), material de apoyo
 
 ## Decisiones clave
 

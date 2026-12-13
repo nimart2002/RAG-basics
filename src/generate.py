@@ -12,7 +12,7 @@ from config import (
     TOP_K,
     UMBRAL_DISTANCIA,
 )
-from src.client import get_client
+from src.client import get_client, llamar_con_reintentos
 from src.index import obtener_coleccion
 from src.retrieve import (
     filtrar_por_umbral,
@@ -35,13 +35,13 @@ def build_rag_prompt(contexto: str, pregunta: str) -> str:
 
 def generar_respuesta(prompt: str) -> str:
     client = get_client()
-    response = client.models.generate_content(
+    response = llamar_con_reintentos(
+        client.models.generate_content,
         model=GENERATION_MODEL,
         contents=prompt,
         config={"temperature": GENERATION_TEMPERATURE},
     )
     return (response.text or "").strip()
-
 
 def responder(pregunta: str, coleccion=None, top_k: int = TOP_K,
               umbral_distancia: float = UMBRAL_DISTANCIA) -> dict:

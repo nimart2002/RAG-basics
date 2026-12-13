@@ -14,6 +14,7 @@ import time
 from config import DATA_DIR, EMBEDDING_MODEL, GENERATION_MODEL, TOP_K
 from src.chunk import trocear
 from src.embed import embeddear_textos
+from src.eval import RESULTADOS_FILE, calcular_resumen, ejecutar_evaluacion, formatear_tabla_markdown
 from src.generate import responder
 from src.index import construir_indice, obtener_coleccion
 from src.load import cargar_corpus
@@ -51,6 +52,19 @@ def cmd_query(pregunta: str, top_k: int) -> None:
     log_query(pregunta, top_k, len(chunks), tiempo_s, EMBEDDING_MODEL)
     print(formatear_contexto(chunks))
 
+def cmd_eval(top_k: int) -> None:
+    """Evalúa el sistema contra queries/preguntas_eval.json y genera una tabla."""
+    coleccion = _obtener_coleccion_o_salir()
+
+    resultados = ejecutar_evaluacion(coleccion, top_k)
+    stats = calcular_resumen(resultados)
+    tabla = formatear_tabla_markdown(resultados, stats, top_k)
+
+    print(tabla)
+
+    RESULTADOS_FILE.parent.mkdir(parents=True, exist_ok=True)
+    RESULTADOS_FILE.write_text(tabla, encoding="utf-8")
+    print(f"\nResultados guardados en {RESULTADOS_FILE}")
 
 def cmd_ask(pregunta: str, top_k: int) -> None:
     """RAG completo: imprime respuesta + fuentes (usa src.generate.responder)."""
@@ -81,10 +95,12 @@ def main() -> None:
                          help="Con --index: borra la colección anterior antes de reindexar")
     parser.add_argument("--query", type=str, help="Solo retrieval: muestra el contexto recuperado")
     parser.add_argument("--ask", type=str, help="RAG completo: pregunta y genera respuesta")
+    parser.add_argument("--eval", action="store_true",
+                         help="Evalúa el sistema contra queries/preguntas_eval.json y genera una tabla de resultados")
     parser.add_argument("--top-k", type=int, default=TOP_K, help=f"Nº de chunks a recuperar (default {TOP_K})")
     args = parser.parse_args()
 
-    if not any([args.index, args.query, args.ask]):
+    if not any([args.index, args.query, args.ask, args.eval]):
         parser.print_help()
         return
 
@@ -94,7 +110,8 @@ def main() -> None:
         cmd_query(args.query, args.top_k)
     if args.ask:
         cmd_ask(args.ask, args.top_k)
-
+    if args.eval:
+        cmd_eval(args.top_k)
 
 if __name__ == "__main__":
     main()
