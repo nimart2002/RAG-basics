@@ -34,6 +34,16 @@ MAX_CHUNKS = None  # límite de chunks a indexar; None = corpus completo
 TOP_K = 3
 UMBRAL_DISTANCIA = 0.6  
 
+# --- Abstención ---
+MARCADORES_ABSTENCION = (
+    "no contiene información",
+    "no contiene suficiente información",
+    "no es posible responder",
+    "no se menciona en el contexto",
+    "no hay evidencia suficiente",
+    "no tengo información suficiente",
+)
+
 # --- Generación ---
 GENERATION_MODEL = "gemini-3.1-flash-lite"
 GENERATION_TEMPERATURE = 0.2

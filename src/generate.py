@@ -9,6 +9,7 @@ from config import (
     GENERATION_MODEL,
     GENERATION_TEMPERATURE,
     INSTRUCCIONES_RAG,
+    MARCADORES_ABSTENCION,
     TOP_K,
     UMBRAL_DISTANCIA,
 )
@@ -43,6 +44,21 @@ def generar_respuesta(prompt: str) -> str:
     )
     return (response.text or "").strip()
 
+
+LONGITUD_MAXIMA_ABSTENCION = 200  # caracteres: una abstención real es una frase breve
+
+
+def _es_abstencion(texto: str) -> bool:
+    """Detecta una abstención TOTAL: contiene una frase de abstención Y es
+    corta. Si el modelo dice que el contexto no cubre algo pero igual sigue
+    aportando contenido real y citado (respuesta larga), no se cuenta como
+    abstención, aunque contenga esa misma frase al principio.
+    """
+    texto_normalizado = texto.lower()
+    contiene_marcador = any(marcador in texto_normalizado for marcador in MARCADORES_ABSTENCION)
+    return contiene_marcador and len(texto.strip()) <= LONGITUD_MAXIMA_ABSTENCION
+
+
 def responder(pregunta: str, coleccion=None, top_k: int = TOP_K,
               umbral_distancia: float = UMBRAL_DISTANCIA) -> dict:
     pregunta = (pregunta or "").strip()
@@ -61,8 +77,13 @@ def responder(pregunta: str, coleccion=None, top_k: int = TOP_K,
 
     prompt = build_rag_prompt(contexto, pregunta)
     respuesta = generar_respuesta(prompt)
-    fuentes = fuentes_desde_chunks(chunks)
 
+    if _es_abstencion(respuesta):
+        return {"respuesta": respuesta, "contexto": contexto, "chunks": chunks,
+                 "fuentes": [],
+                 "error": "El modelo se abstuvo: contexto insuficiente pese a pasar el filtro de distancia."}
+
+    fuentes = fuentes_desde_chunks(chunks)
     return {"respuesta": respuesta, "contexto": contexto,
              "chunks": chunks, "fuentes": fuentes, "error": None}
 
