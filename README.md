@@ -80,7 +80,8 @@ streamlit run app.py
 
 
 ## Estructura del proyecto
-
+ 
+```
 .
 ├── config.py            # hiperparámetros centralizados (chunking, K, modelos, prompt)
 ├── main.py              # CLI: --index / --query / --ask / --eval
@@ -103,6 +104,8 @@ streamlit run app.py
 │   ├── informe_decisiones.md
 │   └── resultados_evaluacion.md  # generado por `python main.py --eval`
 └── Referencias/            # notebooks de clase (Sprints 8-10), material de apoyo
+
+```
 
 ## Decisiones clave
 
